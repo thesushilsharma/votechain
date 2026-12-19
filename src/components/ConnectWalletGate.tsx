@@ -3,6 +3,14 @@
 import { AuthButton } from "@coinbase/cdp-react/components/AuthButton";
 import { Wallet } from "lucide-react";
 
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+
 export function ConnectWalletGate({
   message = "Connect your wallet to continue",
   showAuthButton = true,
@@ -11,20 +19,22 @@ export function ConnectWalletGate({
   showAuthButton?: boolean;
 }) {
   return (
-    <div className="glass rounded-xl p-6 text-center space-y-3 glow-primary">
-      <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-primary/10">
-        <Wallet className="h-6 w-6 text-primary" />
-      </div>
-      <p className="text-sm font-medium text-foreground">{message}</p>
-      <p className="text-xs text-muted-foreground">
-        Sign in with Coinbase Embedded Wallet to create topics, vote, and
-        comment.
-      </p>
-      {showAuthButton && (
-        <div className="flex justify-center pt-1">
-          <AuthButton />
+    <Card className="glass glow-primary text-center">
+      <CardHeader className="items-center gap-3">
+        <div className="flex size-12 items-center justify-center rounded-full bg-primary/10">
+          <Wallet className="size-6 text-primary" />
         </div>
+        <CardTitle>{message}</CardTitle>
+        <CardDescription>
+          Sign in with Coinbase Embedded Wallet to create proposals, vote, and
+          comment.
+        </CardDescription>
+      </CardHeader>
+      {showAuthButton && (
+        <CardContent className="flex justify-center">
+          <AuthButton />
+        </CardContent>
       )}
-    </div>
+    </Card>
   );
 }

@@ -4,6 +4,7 @@ import Script from "next/script";
 
 import Footer from "@/components/Footer";
 import Navbar from "@/components/Navbar";
+import { Toaster } from "@/components/ui/toast";
 import "./globals.css";
 
 const spaceGrotesk = Space_Grotesk({
@@ -38,9 +39,11 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <Script id="theme-init" strategy="beforeInteractive">
           {themeInitScript}
         </Script>
-        <Navbar />
-        <main className="flex-1 pt-16">{children}</main>
-        <Footer />
+        <Toaster>
+          <Navbar />
+          <main className="flex-1 pt-16">{children}</main>
+          <Footer />
+        </Toaster>
       </body>
     </html>
   );

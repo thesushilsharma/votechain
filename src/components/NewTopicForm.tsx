@@ -13,7 +13,18 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { Checkbox } from "@/components/ui/checkbox";
+import {
+  Field,
+  FieldDescription,
+  FieldGroup,
+  FieldLabel,
+  FieldLegend,
+  FieldSet,
+} from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { Spinner } from "@/components/ui/spinner";
+import { Textarea } from "@/components/ui/textarea";
 
 interface NewTopicFormProps {
   onSubmit: (data: {
@@ -22,7 +33,7 @@ interface NewTopicFormProps {
     startTime?: Date;
     endTime?: Date;
     restrictToSelf?: boolean;
-  }) => void;
+  }) => void | Promise<void>;
 }
 
 export default function NewTopicForm({ onSubmit }: NewTopicFormProps) {
@@ -62,122 +73,117 @@ export default function NewTopicForm({ onSubmit }: NewTopicFormProps) {
 
   if (!isSignedIn) {
     return (
-      <ConnectWalletGate message="Connect your wallet to create a new proposal" />
+      <ConnectWalletGate message="Connect your wallet to create a proposal" />
     );
   }
 
   return (
-    <Card className="glass overflow-hidden">
-      <CardHeader className="pb-4">
+    <Card className="glass">
+      <CardHeader>
         <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10">
-            <Vote className="h-5 w-5 text-primary" />
+          <div className="flex size-10 items-center justify-center rounded-lg bg-primary/10">
+            <Vote className="size-5 text-primary" />
           </div>
-          <div>
+          <div className="flex flex-col gap-1">
             <CardTitle>Create New Proposal</CardTitle>
-            <CardDescription className="mt-1">
-              Submit a new topic or governance proposal for the community to
-              vote on
+            <CardDescription>
+              Submit a new topic or governance proposal for community voting
             </CardDescription>
           </div>
         </div>
       </CardHeader>
       <CardContent>
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div className="space-y-1.5">
-            <label
-              htmlFor="topic-title"
-              className="block text-sm font-medium text-foreground"
-            >
-              Title
-            </label>
-            <Input
-              id="topic-title"
-              placeholder="Enter proposal title..."
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              required
-            />
-          </div>
-
-          <div className="space-y-1.5">
-            <label
-              htmlFor="topic-description"
-              className="block text-sm font-medium text-foreground"
-            >
-              Description{" "}
-              <span className="text-xs font-normal text-muted-foreground">
-                (optional)
-              </span>
-            </label>
-            <textarea
-              id="topic-description"
-              placeholder="Describe your proposal, context, and expected impact..."
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              rows={3}
-              className="flex w-full rounded-lg border border-border bg-muted/70 px-3.5 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:border-primary/50 focus-visible:ring-2 focus-visible:ring-ring/30 transition-all duration-200 resize-y"
-            />
-          </div>
-
-          <div className="flex flex-wrap gap-x-6 gap-y-3 rounded-lg border border-border/60 bg-muted/40 p-3.5">
-            <label className="flex cursor-pointer items-center gap-2 text-sm text-foreground select-none">
-              <input
-                type="checkbox"
-                checked={isScheduled}
-                onChange={(e) => setIsScheduled(e.target.checked)}
-                className="h-4 w-4 rounded border-border accent-primary"
+        <form onSubmit={handleSubmit} className="flex flex-col gap-6">
+          <FieldGroup>
+            <Field>
+              <FieldLabel htmlFor="topic-title">Title</FieldLabel>
+              <Input
+                id="topic-title"
+                placeholder="Enter proposal title..."
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                required
               />
-              <Calendar className="h-4 w-4 text-primary" />
-              Schedule voting period
-            </label>
+            </Field>
 
-            <label className="flex cursor-pointer items-center gap-2 text-sm text-foreground select-none">
-              <input
-                type="checkbox"
-                checked={restrictToSelf}
-                onChange={(e) => setRestrictToSelf(e.target.checked)}
-                className="h-4 w-4 rounded border-border accent-primary"
+            <Field>
+              <FieldLabel htmlFor="topic-description">Description</FieldLabel>
+              <Textarea
+                id="topic-description"
+                placeholder="Describe your proposal, context, and expected impact..."
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+                rows={4}
               />
-              <ShieldCheck className="h-4 w-4 text-accent" />
-              Restrict voting to my wallet (allowlist)
-            </label>
-          </div>
+              <FieldDescription>
+                Optional context shown on proposal cards and discussions.
+              </FieldDescription>
+            </Field>
 
-          {isScheduled && (
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <div className="space-y-1.5">
-                <label
-                  htmlFor="start-time"
-                  className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground"
-                >
-                  <Clock className="h-3.5 w-3.5" />
-                  Start Time
-                </label>
-                <Input
-                  id="start-time"
-                  type="datetime-local"
-                  value={startTime}
-                  onChange={(e) => setStartTime(e.target.value)}
-                />
+            <FieldSet className="rounded-lg border bg-muted/30 p-4">
+              <FieldLegend variant="label">Governance Options</FieldLegend>
+              <FieldGroup className="gap-3">
+                <Field orientation="horizontal">
+                  <Checkbox
+                    id="topic-scheduled"
+                    checked={isScheduled}
+                    onCheckedChange={(checked) => setIsScheduled(!!checked)}
+                  />
+                  <FieldLabel
+                    htmlFor="topic-scheduled"
+                    className="font-normal cursor-pointer"
+                  >
+                    <Calendar className="size-4 text-primary" />
+                    Schedule voting period
+                  </FieldLabel>
+                </Field>
+
+                <Field orientation="horizontal">
+                  <Checkbox
+                    id="topic-restrict-self"
+                    checked={restrictToSelf}
+                    onCheckedChange={(checked) => setRestrictToSelf(!!checked)}
+                  />
+                  <FieldLabel
+                    htmlFor="topic-restrict-self"
+                    className="font-normal cursor-pointer"
+                  >
+                    <ShieldCheck className="size-4 text-accent" />
+                    Restrict voting to my wallet (allowlist)
+                  </FieldLabel>
+                </Field>
+              </FieldGroup>
+            </FieldSet>
+
+            {isScheduled && (
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <Field>
+                  <FieldLabel htmlFor="start-time">
+                    <Clock className="size-3.5 text-muted-foreground" />
+                    Start Time
+                  </FieldLabel>
+                  <Input
+                    id="start-time"
+                    type="datetime-local"
+                    value={startTime}
+                    onChange={(e) => setStartTime(e.target.value)}
+                  />
+                </Field>
+                <Field>
+                  <FieldLabel htmlFor="end-time">
+                    <Clock className="size-3.5 text-muted-foreground" />
+                    End Time
+                  </FieldLabel>
+                  <Input
+                    id="end-time"
+                    type="datetime-local"
+                    value={endTime}
+                    onChange={(e) => setEndTime(e.target.value)}
+                  />
+                </Field>
               </div>
-              <div className="space-y-1.5">
-                <label
-                  htmlFor="end-time"
-                  className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground"
-                >
-                  <Clock className="h-3.5 w-3.5" />
-                  End Time
-                </label>
-                <Input
-                  id="end-time"
-                  type="datetime-local"
-                  value={endTime}
-                  onChange={(e) => setEndTime(e.target.value)}
-                />
-              </div>
-            </div>
-          )}
+            )}
+          </FieldGroup>
 
           <Button
             type="submit"
@@ -186,7 +192,11 @@ export default function NewTopicForm({ onSubmit }: NewTopicFormProps) {
             disabled={isSubmitting || !title.trim()}
             className="w-full"
           >
-            <Send className="h-4 w-4" />
+            {isSubmitting ? (
+              <Spinner data-icon="inline-start" />
+            ) : (
+              <Send data-icon="inline-start" />
+            )}
             {isSubmitting ? "Submitting..." : "Submit Proposal"}
           </Button>
         </form>

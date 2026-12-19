@@ -1,6 +1,7 @@
 "use client";
 
 import { useEvmAddress, useIsSignedIn } from "@coinbase/cdp-hooks";
+import { cn } from "cn";
 import {
   Camera,
   Check,
@@ -19,7 +20,22 @@ import { useState } from "react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import {
+  Progress,
+  ProgressIndicator,
+  ProgressTrack,
+} from "@/components/ui/progress";
+import { Separator } from "@/components/ui/separator";
+import { formatUtcDate, truncateAddress } from "@/lib/governance-data";
 import type { Topic } from "@/types/topic";
 
 interface TopicCardProps {
@@ -32,17 +48,6 @@ interface TopicCardProps {
   snapshotCount?: number;
   detailsOpen: boolean;
   onToggleDetails: () => void;
-}
-
-const dateFormatter = new Intl.DateTimeFormat("en-US", {
-  month: "short",
-  day: "numeric",
-  year: "numeric",
-  timeZone: "UTC",
-});
-
-function formatUtcDate(value: Date | string) {
-  return dateFormatter.format(new Date(value));
 }
 
 const statusClasses: Record<Topic["status"], string> = {
@@ -107,277 +112,268 @@ export function TopicCard({
   };
 
   return (
-    <article className="glass glass-hover flex h-full flex-col rounded-xl p-6 transition-transform duration-200 hover:-translate-y-0.5 group">
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <Badge
-            variant="outline"
-            className={`capitalize ${statusClasses[topic.status]}`}
-          >
-            {topic.status === "active" && (
-              <span className="mr-1.5 inline-block h-1.5 w-1.5 rounded-full bg-accent animate-pulse-glow" />
-            )}
-            {topic.status}
-          </Badge>
-          {totalVotes > 0 && (
+    <Card className="glass glass-hover flex h-full flex-col transition-transform duration-200 hover:-translate-y-0.5 group">
+      <CardHeader className="gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
             <Badge
               variant="outline"
-              className="font-mono text-xs text-muted-foreground"
+              className={cn("capitalize", statusClasses[topic.status])}
             >
-              {Math.round(approvalPct)}% For
+              {topic.status === "active" && (
+                <span className="mr-1 inline-block size-1.5 rounded-full bg-accent animate-pulse-glow" />
+              )}
+              {topic.status}
             </Badge>
-          )}
-        </div>
-        <span className="flex items-center gap-1 text-xs text-muted-foreground">
-          <Clock className="h-3 w-3" />
-          {getScheduleText()}
-        </span>
-      </div>
-
-      <h3 className="text-lg font-semibold leading-snug transition-colors group-hover:text-primary">
-        {topic.title}
-      </h3>
-
-      {topic.description && (
-        <p className="mt-2 line-clamp-2 text-sm leading-relaxed text-muted-foreground">
-          {topic.description}
-        </p>
-      )}
-
-      <div className="mt-5 mb-4">
-        <div className="h-2 w-full overflow-hidden rounded-full bg-muted">
-          <div
-            className="h-full rounded-full bg-gradient-to-r from-accent to-primary transition-all duration-500 ease-out"
-            style={{ width: `${approvalPct}%` }}
-          />
-        </div>
-        <div className="mt-2 flex items-center justify-between text-xs font-mono">
-          <span className="flex items-center gap-1 text-upvote">
-            <ThumbsUp className="h-3 w-3" /> {topic.upvotes} for
-          </span>
-          <span className="text-muted-foreground">{totalVotes} total</span>
-          <span className="flex items-center gap-1 text-downvote">
-            <ThumbsDown className="h-3 w-3" /> {topic.downvotes} against
-          </span>
-        </div>
-      </div>
-
-      <div className="mt-auto flex flex-wrap items-center justify-between gap-2 border-t border-border/50 pt-4">
-        <div className="flex flex-wrap items-center gap-1.5">
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={() => onVote(topic.id, "up")}
-            disabled={!isSignedIn || topic.status !== "active"}
-            className="h-8 gap-1 px-2.5 text-upvote hover:border-upvote/40 hover:bg-upvote/10 hover:text-upvote"
-            aria-label={`Upvote ${topic.title}`}
-          >
-            <ThumbsUp className="h-3.5 w-3.5" />
-            <span>{topic.upvotes}</span>
-          </Button>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={() => onVote(topic.id, "down")}
-            disabled={!isSignedIn || topic.status !== "active"}
-            className="h-8 gap-1 px-2.5 text-downvote hover:border-downvote/40 hover:bg-downvote/10 hover:text-downvote"
-            aria-label={`Downvote ${topic.title}`}
-          >
-            <ThumbsDown className="h-3.5 w-3.5" />
-            <span>{topic.downvotes}</span>
-          </Button>
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            onClick={() => onComment(topic.id)}
-            className="h-8 gap-1 px-2.5 text-muted-foreground hover:text-foreground"
-            aria-label={`Open comments for ${topic.title}`}
-          >
-            <MessageSquare className="h-3.5 w-3.5" />
-            <span>{topic.comments.length}</span>
-          </Button>
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            onClick={() => onSnapshot(topic.id)}
-            className="h-8 gap-1 px-2.5 text-muted-foreground hover:text-foreground"
-          >
-            <Camera className="h-3.5 w-3.5" />
-            <span className="hidden sm:inline">Snapshot</span>
-          </Button>
-        </div>
-
-        <div className="flex items-center gap-2">
-          <span className="font-mono text-xs text-muted-foreground">
-            {topic.creator.slice(0, 6)}...{topic.creator.slice(-4)}
-          </span>
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            onClick={onToggleDetails}
-            className="h-7 gap-1 px-2 text-xs text-muted-foreground hover:text-foreground"
-            aria-expanded={detailsOpen}
-          >
-            Details
-            {detailsOpen ? (
-              <ChevronUp className="h-3.5 w-3.5" />
-            ) : (
-              <ChevronDown className="h-3.5 w-3.5" />
+            {totalVotes > 0 && (
+              <Badge variant="outline" className="font-mono text-xs">
+                {Math.round(approvalPct)}% For
+              </Badge>
             )}
-          </Button>
+          </div>
+          <span className="flex items-center gap-1 text-xs text-muted-foreground">
+            <Clock className="size-3" />
+            {getScheduleText()}
+          </span>
         </div>
-      </div>
 
-      {detailsOpen && (
-        <div className="mt-4 space-y-3 rounded-lg border border-border/60 bg-muted/40 p-3.5">
-          {(lastReceipt || snapshotRoot) && (
-            <div className="flex flex-wrap items-center gap-2">
-              {lastReceipt && (
-                <div className="inline-flex items-center gap-1.5 rounded-md border border-border/60 bg-card/80 px-2.5 py-1 text-xs">
-                  <span className="text-muted-foreground">Receipt:</span>
-                  <code className="font-mono text-foreground">
-                    {lastReceipt.slice(0, 10)}...
-                  </code>
-                  <button
-                    type="button"
-                    onClick={() => copyValue("receipt", lastReceipt)}
-                    className="text-primary hover:text-primary/80"
-                    aria-label="Copy receipt ID"
-                  >
-                    {copiedKey === "receipt" ? (
-                      <Check className="h-3 w-3 text-accent" />
-                    ) : (
-                      <Copy className="h-3 w-3" />
-                    )}
-                  </button>
-                </div>
+        <CardTitle className="text-lg leading-snug transition-colors group-hover:text-primary">
+          {topic.title}
+        </CardTitle>
+        {topic.description && (
+          <CardDescription className="line-clamp-2 leading-relaxed">
+            {topic.description}
+          </CardDescription>
+        )}
+      </CardHeader>
+
+      <CardContent className="flex flex-1 flex-col justify-end gap-3">
+        <div className="flex flex-col gap-2">
+          <Progress value={approvalPct} aria-label="Approval ratio">
+            <ProgressTrack className="h-2 bg-muted">
+              <ProgressIndicator className="bg-gradient-to-r from-accent to-primary" />
+            </ProgressTrack>
+          </Progress>
+          <div className="flex items-center justify-between font-mono text-xs">
+            <span className="flex items-center gap-1 text-upvote">
+              <ThumbsUp className="size-3" /> {topic.upvotes} for
+            </span>
+            <span className="text-muted-foreground">{totalVotes} total</span>
+            <span className="flex items-center gap-1 text-downvote">
+              <ThumbsDown className="size-3" /> {topic.downvotes} against
+            </span>
+          </div>
+        </div>
+      </CardContent>
+
+      <Separator />
+
+      <CardFooter className="flex flex-col items-stretch gap-3 pt-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => onVote(topic.id, "up")}
+              disabled={!isSignedIn || topic.status !== "active"}
+              className="text-upvote hover:border-upvote/40 hover:bg-upvote/10 hover:text-upvote"
+              aria-label={`Upvote ${topic.title}`}
+            >
+              <ThumbsUp data-icon="inline-start" />
+              {topic.upvotes}
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => onVote(topic.id, "down")}
+              disabled={!isSignedIn || topic.status !== "active"}
+              className="text-downvote hover:border-downvote/40 hover:bg-downvote/10 hover:text-downvote"
+              aria-label={`Downvote ${topic.title}`}
+            >
+              <ThumbsDown data-icon="inline-start" />
+              {topic.downvotes}
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={() => onComment(topic.id)}
+              aria-label={`Open comments for ${topic.title}`}
+            >
+              <MessageSquare data-icon="inline-start" />
+              {topic.comments.length}
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={() => onSnapshot(topic.id)}
+            >
+              <Camera data-icon="inline-start" />
+              <span className="hidden sm:inline">Snapshot</span>
+            </Button>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <span className="font-mono text-xs text-muted-foreground">
+              {truncateAddress(topic.creator)}
+            </span>
+            <Button
+              type="button"
+              variant="ghost"
+              size="xs"
+              onClick={onToggleDetails}
+              aria-expanded={detailsOpen}
+            >
+              Details
+              {detailsOpen ? (
+                <ChevronUp data-icon="inline-end" />
+              ) : (
+                <ChevronDown data-icon="inline-end" />
               )}
-              {snapshotRoot && (
-                <div className="inline-flex items-center gap-1.5 rounded-md border border-border/60 bg-card/80 px-2.5 py-1 text-xs">
-                  <Shield className="h-3 w-3 text-accent" />
-                  <span className="text-muted-foreground">Root:</span>
-                  <code className="font-mono text-foreground">
-                    {snapshotRoot.slice(0, 10)}...
-                  </code>
-                  <button
-                    type="button"
-                    onClick={() => copyValue("root", snapshotRoot)}
-                    className="text-primary hover:text-primary/80"
-                    aria-label="Copy snapshot root"
-                  >
-                    {copiedKey === "root" ? (
-                      <Check className="h-3 w-3 text-accent" />
-                    ) : (
-                      <Copy className="h-3 w-3" />
-                    )}
-                  </button>
-                  {typeof snapshotCount === "number" && (
-                    <span className="text-muted-foreground">
-                      · {snapshotCount} leaves
-                    </span>
-                  )}
-                </div>
-              )}
-            </div>
-          )}
+            </Button>
+          </div>
+        </div>
 
-          {!lastReceipt && !snapshotRoot && !isCreator && (
-            <p className="text-xs text-muted-foreground">
-              Click{" "}
-              <span className="font-medium text-foreground">Snapshot</span> or
-              cast a vote to inspect cryptographic verification details.
-            </p>
-          )}
-
-          {isCreator && (
-            <div className="space-y-2.5">
-              <p className="flex items-center gap-1.5 text-xs font-medium text-foreground">
-                <Shield className="h-3.5 w-3.5 text-primary" />
-                Voter Allowlist (Creator Controls)
-              </p>
+        {detailsOpen && (
+          <div className="flex flex-col gap-3 rounded-lg border bg-muted/40 p-3.5">
+            {(lastReceipt || snapshotRoot) && (
               <div className="flex flex-wrap items-center gap-2">
-                <Input
-                  type="text"
-                  placeholder="0x... voter address"
-                  value={allowInput}
-                  onChange={(e) => setAllowInput(e.target.value)}
-                  className="h-8 flex-1 min-w-[180px] bg-card font-mono text-xs"
-                />
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  className="h-8 gap-1 px-2.5 text-xs"
-                  onClick={async () => {
-                    try {
-                      setAllowMsg("");
-                      const res = await fetch(
-                        `/api/topics/${topic.id}/allowlist`,
-                        {
-                          method: "POST",
-                          headers: { "Content-Type": "application/json" },
-                          body: JSON.stringify({ allow: [allowInput] }),
-                        },
-                      );
-                      if (!res.ok) {
-                        const j = await res.json().catch(() => ({}));
-                        throw new Error(j?.error ?? "Failed to add voter");
-                      }
-                      setAllowMsg("Added");
-                      setAllowInput("");
-                      setTimeout(() => setAllowMsg(""), 2000);
-                    } catch (e) {
-                      setAllowMsg((e as Error)?.message ?? "Error");
-                      setTimeout(() => setAllowMsg(""), 3000);
-                    }
-                  }}
-                >
-                  <Plus className="h-3 w-3" />
-                  Add
-                </Button>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  className="h-8 gap-1 px-2.5 text-xs"
-                  onClick={async () => {
-                    try {
-                      const res = await fetch(
-                        `/api/topics/${topic.id}/allowlist`,
-                      );
-                      if (!res.ok) throw new Error("Failed to fetch allowlist");
-                      const data = await res.json();
-                      setAllowList(
-                        Array.isArray(data?.allow) ? data.allow : [],
-                      );
-                    } catch (e) {
-                      setAllowMsg((e as Error)?.message ?? "Error");
-                      setTimeout(() => setAllowMsg(""), 3000);
-                    }
-                  }}
-                >
-                  <RefreshCw className="h-3 w-3" />
-                  Refresh
-                </Button>
+                {lastReceipt && (
+                  <Badge variant="outline" className="gap-1.5 font-mono">
+                    Receipt: {lastReceipt.slice(0, 10)}...
+                    <button
+                      type="button"
+                      onClick={() => copyValue("receipt", lastReceipt)}
+                      className="text-primary hover:opacity-80"
+                      aria-label="Copy receipt ID"
+                    >
+                      {copiedKey === "receipt" ? (
+                        <Check className="size-3 text-accent" />
+                      ) : (
+                        <Copy className="size-3" />
+                      )}
+                    </button>
+                  </Badge>
+                )}
+                {snapshotRoot && (
+                  <Badge variant="outline" className="gap-1.5 font-mono">
+                    <Shield className="size-3 text-accent" />
+                    Root: {snapshotRoot.slice(0, 10)}...
+                    <button
+                      type="button"
+                      onClick={() => copyValue("root", snapshotRoot)}
+                      className="text-primary hover:opacity-80"
+                      aria-label="Copy snapshot root"
+                    >
+                      {copiedKey === "root" ? (
+                        <Check className="size-3 text-accent" />
+                      ) : (
+                        <Copy className="size-3" />
+                      )}
+                    </button>
+                    {typeof snapshotCount === "number" && (
+                      <span className="text-muted-foreground">
+                        · {snapshotCount} leaves
+                      </span>
+                    )}
+                  </Badge>
+                )}
               </div>
-              {allowMsg && (
-                <p className="text-xs text-muted-foreground">{allowMsg}</p>
-              )}
-              {allowList.length > 0 && (
-                <div className="max-h-28 overflow-auto rounded-md border border-border/60 bg-card/80 px-3 py-2 text-xs">
-                  <ul className="space-y-1">
+            )}
+
+            {!lastReceipt && !snapshotRoot && !isCreator && (
+              <p className="text-xs text-muted-foreground">
+                Click{" "}
+                <span className="font-medium text-foreground">Snapshot</span> or
+                cast a vote to inspect cryptographic verification details.
+              </p>
+            )}
+
+            {isCreator && (
+              <div className="flex flex-col gap-2.5">
+                <p className="flex items-center gap-1.5 text-xs font-medium text-foreground">
+                  <Shield className="size-3.5 text-primary" />
+                  Voter Allowlist (Creator Controls)
+                </p>
+                <div className="flex flex-wrap items-center gap-2">
+                  <Input
+                    type="text"
+                    placeholder="0x... voter address"
+                    value={allowInput}
+                    onChange={(e) => setAllowInput(e.target.value)}
+                    className="h-8 flex-1 min-w-[180px] font-mono text-xs"
+                  />
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={async () => {
+                      try {
+                        setAllowMsg("");
+                        const res = await fetch(
+                          `/api/topics/${topic.id}/allowlist`,
+                          {
+                            method: "POST",
+                            headers: { "Content-Type": "application/json" },
+                            body: JSON.stringify({ allow: [allowInput] }),
+                          },
+                        );
+                        if (!res.ok) {
+                          const j = await res.json().catch(() => ({}));
+                          throw new Error(j?.error ?? "Failed to add voter");
+                        }
+                        setAllowMsg("Added");
+                        setAllowInput("");
+                        setTimeout(() => setAllowMsg(""), 2000);
+                      } catch (e) {
+                        setAllowMsg((e as Error)?.message ?? "Error");
+                        setTimeout(() => setAllowMsg(""), 3000);
+                      }
+                    }}
+                  >
+                    <Plus data-icon="inline-start" />
+                    Add
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    onClick={async () => {
+                      try {
+                        const res = await fetch(
+                          `/api/topics/${topic.id}/allowlist`,
+                        );
+                        if (!res.ok)
+                          throw new Error("Failed to fetch allowlist");
+                        const data = await res.json();
+                        setAllowList(
+                          Array.isArray(data?.allow) ? data.allow : [],
+                        );
+                      } catch (e) {
+                        setAllowMsg((e as Error)?.message ?? "Error");
+                        setTimeout(() => setAllowMsg(""), 3000);
+                      }
+                    }}
+                  >
+                    <RefreshCw data-icon="inline-start" />
+                    Refresh
+                  </Button>
+                </div>
+                {allowMsg && (
+                  <p className="text-xs text-muted-foreground">{allowMsg}</p>
+                )}
+                {allowList.length > 0 && (
+                  <ul className="flex max-h-28 flex-col gap-1 overflow-auto rounded-md border bg-card/80 px-3 py-2 text-xs">
                     {allowList.map((addr) => (
                       <li
                         key={addr}
                         className="flex items-center justify-between gap-2"
                       >
                         <code className="font-mono">
-                          {addr.slice(0, 10)}...{addr.slice(-6)}
+                          {truncateAddress(addr, 10, 6)}
                         </code>
                         <button
                           type="button"
@@ -389,12 +385,12 @@ export function TopicCard({
                       </li>
                     ))}
                   </ul>
-                </div>
-              )}
-            </div>
-          )}
-        </div>
-      )}
-    </article>
+                )}
+              </div>
+            )}
+          </div>
+        )}
+      </CardFooter>
+    </Card>
   );
 }

@@ -4,6 +4,13 @@ import { Vote } from "lucide-react";
 
 import { ProposalCardSkeleton } from "@/components/ProposalCardSkeleton";
 import { TopicCard } from "@/components/TopicCard";
+import {
+  Empty,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "@/components/ui/empty";
 import type { Topic } from "@/types/topic";
 
 interface TopicListProps {
@@ -48,27 +55,34 @@ export default function TopicList({
 
   if (error) {
     return (
-      <div className="glass rounded-xl p-10 text-center">
-        <p className="font-medium text-destructive">Failed to load proposals</p>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Please try again in a moment.
-        </p>
-      </div>
+      <Empty className="glass border">
+        <EmptyHeader>
+          <EmptyMedia variant="icon">
+            <Vote />
+          </EmptyMedia>
+          <EmptyTitle className="text-destructive">
+            Failed to load proposals
+          </EmptyTitle>
+          <EmptyDescription>Please try again in a moment.</EmptyDescription>
+        </EmptyHeader>
+      </Empty>
     );
   }
 
   if (!topics || topics.length === 0) {
     return (
-      <div className="glass rounded-xl p-12 text-center">
-        <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-primary/10">
-          <Vote className="h-6 w-6 text-primary" />
-        </div>
-        <h3 className="text-lg font-semibold">No proposals found</h3>
-        <p className="mt-1 text-sm text-muted-foreground">
-          {emptyMessage ??
-            "Be the first to submit a proposal for the community!"}
-        </p>
-      </div>
+      <Empty className="glass border py-12">
+        <EmptyHeader>
+          <EmptyMedia variant="icon">
+            <Vote />
+          </EmptyMedia>
+          <EmptyTitle>No proposals found</EmptyTitle>
+          <EmptyDescription>
+            {emptyMessage ??
+              "Be the first to submit a proposal for the community!"}
+          </EmptyDescription>
+        </EmptyHeader>
+      </Empty>
     );
   }
 
