@@ -18,13 +18,10 @@ export const metadata: Metadata = {
     "VoteChain is a decentralized application built on blockchain technology for transparent community voting, upvoting/downvoting ideas, and scheduling voting periods.",
 };
 
-export default function RootLayout({
-  children,
-}: Readonly<{
-  children: React.ReactNode;
-}>) {
+export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en">
+    <html
+      lang="en">
       <body
         className={`${geistSans.variable} ${geistMono.variable} antialiased`}
       >
