@@ -2,12 +2,14 @@
 
 import {
   Activity,
+  ArrowRightLeft,
   Download,
   MessageSquare,
   Search,
   ThumbsUp,
   Vote,
 } from "lucide-react";
+import Link from "next/link";
 import { useMemo, useState } from "react";
 
 import { Badge } from "@/components/ui/badge";
@@ -33,6 +35,7 @@ import {
 } from "@/components/ui/input-group";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { useDelegationsQuery } from "@/hooks/useDelegationsQuery";
 import { useTopicsQuery } from "@/hooks/useTopicsQuery";
 import {
   type ActivityType,
@@ -41,7 +44,7 @@ import {
   formatUtcDate,
   truncateAddress,
 } from "@/lib/governance-data";
-import type { Topic } from "@/types/topic";
+import type { Delegation, Topic } from "@/types/topic";
 
 const typeConfig: Record<
   ActivityType,
@@ -62,29 +65,43 @@ const typeConfig: Record<
     badgeClass: "bg-secondary text-secondary-foreground border-border",
     icon: MessageSquare,
   },
+  delegation: {
+    label: "Delegation",
+    badgeClass: "bg-primary/10 text-primary border-primary/30",
+    icon: ArrowRightLeft,
+  },
 };
 
 export default function ActivityClient({
   initialTopics,
+  initialDelegations,
 }: {
   initialTopics?: Topic[];
+  initialDelegations?: Delegation[];
 }) {
-  const { data: topics, isLoading } = useTopicsQuery(initialTopics);
+  const { data: topics, isLoading: topicsLoading } =
+    useTopicsQuery(initialTopics);
+  const { data: delegations, isLoading: delegationsLoading } =
+    useDelegationsQuery(undefined, initialDelegations);
   const [tab, setTab] = useState<"all" | ActivityType>("all");
   const [search, setSearch] = useState("");
   const [fromDate, setFromDate] = useState("");
   const [toDate, setToDate] = useState("");
 
+  const isLoading = topicsLoading || delegationsLoading;
+
   const allItems = useMemo(() => {
-    const list = Array.isArray(topics) ? topics : [];
-    return buildActivityFeed(list);
-  }, [topics]);
+    const topicList = Array.isArray(topics) ? topics : [];
+    const delegationList = Array.isArray(delegations) ? delegations : [];
+    return buildActivityFeed(topicList, delegationList);
+  }, [topics, delegations]);
 
   const counts = useMemo(
     () => ({
       proposal: allItems.filter((i) => i.type === "proposal").length,
       vote: allItems.filter((i) => i.type === "vote").length,
       comment: allItems.filter((i) => i.type === "comment").length,
+      delegation: allItems.filter((i) => i.type === "delegation").length,
     }),
     [allItems],
   );
@@ -114,7 +131,7 @@ export default function ActivityClient({
   const handleExportCsv = () => {
     downloadCsv(
       "votechain-activity.csv",
-      ["Type", "Actor", "Proposal", "Description", "Timestamp"],
+      ["Type", "Actor", "Title", "Description", "Timestamp"],
       filtered.map((item) => [
         item.type,
         item.actor,
@@ -130,12 +147,13 @@ export default function ActivityClient({
       <div className="flex flex-col gap-1">
         <h1 className="text-3xl font-bold tracking-tight">Activity Feed</h1>
         <p className="text-sm text-muted-foreground">
-          Live proposals, vote totals, and comments across VoteChain
+          Live proposals, vote totals, delegations, and comments across
+          VoteChain
         </p>
       </div>
 
       {/* KPI Cards */}
-      <div className="grid gap-4 sm:grid-cols-3">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {(
           [
             {
@@ -149,6 +167,12 @@ export default function ActivityClient({
               label: "Proposals",
               value: counts.proposal,
               icon: Vote,
+            },
+            {
+              key: "delegation",
+              label: "Delegations",
+              value: counts.delegation,
+              icon: ArrowRightLeft,
             },
             {
               key: "comment",
@@ -187,6 +211,7 @@ export default function ActivityClient({
             <TabsTrigger value="all">All</TabsTrigger>
             <TabsTrigger value="vote">Votes</TabsTrigger>
             <TabsTrigger value="proposal">Proposals</TabsTrigger>
+            <TabsTrigger value="delegation">Delegations</TabsTrigger>
             <TabsTrigger value="comment">Comments</TabsTrigger>
           </TabsList>
 
@@ -249,8 +274,8 @@ export default function ActivityClient({
                 </EmptyMedia>
                 <EmptyTitle>No activity yet</EmptyTitle>
                 <EmptyDescription>
-                  No matching proposals, votes, or comments were found for the
-                  current filters.
+                  No matching proposals, votes, delegations, or comments were
+                  found for the current filters.
                 </EmptyDescription>
               </EmptyHeader>
             </Empty>
@@ -281,7 +306,16 @@ export default function ActivityClient({
                           {formatUtcDate(item.timestamp)}
                         </span>
                       </div>
-                      <h3 className="font-semibold">{item.title}</h3>
+                      {item.topicId ? (
+                        <Link
+                          href={`/proposals/${item.topicId}`}
+                          className="font-semibold hover:text-primary hover:underline"
+                        >
+                          {item.title}
+                        </Link>
+                      ) : (
+                        <h3 className="font-semibold">{item.title}</h3>
+                      )}
                       <p className="text-sm text-muted-foreground">
                         {item.description}
                       </p>

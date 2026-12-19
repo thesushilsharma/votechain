@@ -314,7 +314,12 @@ export default function DashboardClient({
                 {topProposals.map((proposal) => (
                   <TableRow key={proposal.id}>
                     <TableCell className="max-w-xs truncate font-medium">
-                      {proposal.title}
+                      <Link
+                        href={`/proposals/${proposal.id}`}
+                        className="hover:text-primary hover:underline"
+                      >
+                        {proposal.title}
+                      </Link>
                     </TableCell>
                     <TableCell>
                       <Badge

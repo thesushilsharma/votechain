@@ -16,6 +16,7 @@ import {
   ThumbsDown,
   ThumbsUp,
 } from "lucide-react";
+import Link from "next/link";
 import { useState } from "react";
 
 import { Badge } from "@/components/ui/badge";
@@ -138,7 +139,9 @@ export function TopicCard({
         </div>
 
         <CardTitle className="text-lg leading-snug transition-colors group-hover:text-primary">
-          {topic.title}
+          <Link href={`/proposals/${topic.id}`} className="hover:underline">
+            {topic.title}
+          </Link>
         </CardTitle>
         {topic.description && (
           <CardDescription className="line-clamp-2 leading-relaxed">
@@ -349,9 +352,8 @@ export function TopicCard({
                         if (!res.ok)
                           throw new Error("Failed to fetch allowlist");
                         const data = await res.json();
-                        setAllowList(
-                          Array.isArray(data?.allow) ? data.allow : [],
-                        );
+                        const list = data?.data?.allow ?? data?.allow;
+                        setAllowList(Array.isArray(list) ? list : []);
                       } catch (e) {
                         setAllowMsg((e as Error)?.message ?? "Error");
                         setTimeout(() => setAllowMsg(""), 3000);

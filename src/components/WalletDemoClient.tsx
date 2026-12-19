@@ -34,7 +34,7 @@
        .finally(() => setIsSigning(false))
    }
  
-   const chainId = 8453
+   const chainId: number = 8453
  
    return (
      <div className="container mx-auto px-4 py-8 max-w-4xl">

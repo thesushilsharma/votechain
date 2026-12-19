@@ -1,5 +1,5 @@
  import crypto from "crypto";
- import type { Topic } from "@/types/topic";
+ import type { Delegation, Topic } from "@/types/topic";
  
  export type VoteRecord = {
    voter: string;
@@ -181,3 +181,70 @@ export function getAllowedVoters(topicId: string) {
    }
    return { leaves, root: level[0] };
  }
+
+// key: `${topicId ?? "global"}:${delegator.toLowerCase()}`
+const delegations = new Map<string, Delegation>();
+
+function delegationKey(delegator: string, topicId?: string) {
+  return `${topicId ?? "global"}:${delegator.toLowerCase()}`;
+}
+
+export function setDelegation(
+  delegator: string,
+  delegatee: string,
+  topicId?: string,
+): Delegation {
+  const key = delegationKey(delegator, topicId);
+  const existing = delegations.get(key);
+  const now = new Date().toISOString();
+  const record: Delegation = {
+    id:
+      existing?.id ??
+      `del-${Date.now()}-${crypto.randomBytes(3).toString("hex")}`,
+    delegator: delegator.toLowerCase(),
+    delegatee: delegatee.toLowerCase(),
+    ...(topicId ? { topicId } : {}),
+    createdAt: existing?.createdAt ?? now,
+    updatedAt: now,
+  };
+  delegations.set(key, record);
+  return record;
+}
+
+export function revokeDelegation(delegator: string, topicId?: string): boolean {
+  return delegations.delete(delegationKey(delegator, topicId));
+}
+
+export function getAllDelegations(): Delegation[] {
+  return Array.from(delegations.values()).sort(
+    (a, b) =>
+      new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime(),
+  );
+}
+
+export function getDelegations(filter?: {
+  delegator?: string;
+  delegatee?: string;
+  topicId?: string;
+}): Delegation[] {
+  const all = getAllDelegations();
+  if (!filter) return all;
+  return all.filter((d) => {
+    if (
+      filter.delegator &&
+      d.delegator.toLowerCase() !== filter.delegator.toLowerCase()
+    ) {
+      return false;
+    }
+    if (
+      filter.delegatee &&
+      d.delegatee.toLowerCase() !== filter.delegatee.toLowerCase()
+    ) {
+      return false;
+    }
+    if (filter.topicId !== undefined && (d.topicId ?? "") !== filter.topicId) {
+      return false;
+    }
+    return true;
+  });
+}

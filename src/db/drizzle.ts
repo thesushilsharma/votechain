@@ -28,20 +28,22 @@ export function getDb() {
   return _db;
 }
 
+export type VotechainDb = ReturnType<typeof drizzle>;
+export type VotechainTx = Parameters<Parameters<VotechainDb["transaction"]>[0]>[0];
+
 export async function withRls<T>(
   ctx: { role: VotechainRlsRole; userAddress?: string },
-  fn: (tx: unknown) => Promise<T>,
+  fn: (tx: VotechainTx) => Promise<T>,
 ) {
   const db = getDb();
-  return db.transaction(async (tx: unknown) => {
-    const rlsTx = tx as { execute: (q: unknown) => Promise<unknown> };
-    await rlsTx.execute(sql`select set_config('app.user_address', ${ctx.userAddress ?? ""}, true);`);
-    await rlsTx.execute(sql.raw(`set local role ${ctx.role};`));
+  return db.transaction(async (tx) => {
+    await tx.execute(sql`select set_config('app.user_address', ${ctx.userAddress ?? ""}, true);`);
+    await tx.execute(sql.raw(`set local role ${ctx.role};`));
     try {
       return await fn(tx);
     } finally {
-      await rlsTx.execute(sql`select set_config('app.user_address', '', true);`);
-      await rlsTx.execute(sql`reset role;`);
+      await tx.execute(sql`select set_config('app.user_address', '', true);`);
+      await tx.execute(sql`reset role;`);
     }
   });
 }

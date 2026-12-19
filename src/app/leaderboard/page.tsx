@@ -4,11 +4,19 @@ import LeaderboardClient from "@/components/LeaderboardClient";
 import { Skeleton } from "@/components/ui/skeleton";
 import Providers from "@/context/coinbase-provider";
 import { QueryProvider } from "@/context/query-provider";
-import { loadInitialTopics } from "@/lib/topics-server";
+import { loadInitialDelegations, loadInitialTopics } from "@/lib/topics-server";
 
 async function LeaderboardContent() {
-  const initialTopics = await loadInitialTopics();
-  return <LeaderboardClient initialTopics={initialTopics} />;
+  const [initialTopics, initialDelegations] = await Promise.all([
+    loadInitialTopics(),
+    loadInitialDelegations(),
+  ]);
+  return (
+    <LeaderboardClient
+      initialTopics={initialTopics}
+      initialDelegations={initialDelegations}
+    />
+  );
 }
 
 export default function LeaderboardPage() {

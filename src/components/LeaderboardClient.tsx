@@ -3,6 +3,7 @@
 import { Download, Search, Trophy } from "lucide-react";
 import { useMemo, useState } from "react";
 
+import { DelegateVoting } from "@/components/DelegateVoting";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -41,21 +42,24 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { useDelegationsQuery } from "@/hooks/useDelegationsQuery";
 import { useTopicsQuery } from "@/hooks/useTopicsQuery";
 import {
   buildLeaderboard,
   downloadCsv,
   truncateAddress,
 } from "@/lib/governance-data";
-import type { Topic } from "@/types/topic";
+import type { Delegation, Topic } from "@/types/topic";
 
 const filterItems = [
-  { label: "All contributors", value: "all" },
+  { label: "All delegates", value: "all" },
+  { label: "With delegators", value: "delegated" },
   { label: "Proposal creators", value: "creators" },
   { label: "Commenters", value: "commenters" },
 ];
 
 const sortItems = [
+  { label: "By Delegators", value: "delegators" },
   { label: "By Governance Score", value: "score" },
   { label: "By Votes Received", value: "votes" },
   { label: "By Proposals", value: "proposals" },
@@ -64,21 +68,32 @@ const sortItems = [
 
 export default function LeaderboardClient({
   initialTopics,
+  initialDelegations,
 }: {
   initialTopics?: Topic[];
+  initialDelegations?: Delegation[];
 }) {
-  const { data: topics, isLoading } = useTopicsQuery(initialTopics);
+  const { data: topics, isLoading: topicsLoading } =
+    useTopicsQuery(initialTopics);
+  const { data: delegations, isLoading: delegationsLoading } =
+    useDelegationsQuery(undefined, initialDelegations);
   const [search, setSearch] = useState("");
   const [roleFilter, setRoleFilter] = useState("all");
-  const [sortBy, setSortBy] = useState("score");
+  const [sortBy, setSortBy] = useState("delegators");
+
+  const isLoading = topicsLoading || delegationsLoading;
 
   const entries = useMemo(() => {
-    const list = Array.isArray(topics) ? topics : [];
-    const base = buildLeaderboard(list);
+    const topicList = Array.isArray(topics) ? topics : [];
+    const delegationList = Array.isArray(delegations) ? delegations : [];
+    const base = buildLeaderboard(topicList, delegationList);
     const q = search.trim().toLowerCase();
 
     return base
       .filter((entry) => {
+        if (roleFilter === "delegated" && entry.delegationsReceived === 0) {
+          return false;
+        }
         if (roleFilter === "creators" && entry.proposalsCreated === 0) {
           return false;
         }
@@ -89,21 +104,35 @@ export default function LeaderboardClient({
         return true;
       })
       .sort((a, b) => {
+        if (sortBy === "delegators") {
+          return (
+            b.delegationsReceived - a.delegationsReceived || b.score - a.score
+          );
+        }
         if (sortBy === "votes") return b.votesReceived - a.votesReceived;
         if (sortBy === "proposals")
           return b.proposalsCreated - a.proposalsCreated;
         if (sortBy === "comments") return b.commentsPosted - a.commentsPosted;
         return b.score - a.score;
       });
-  }, [topics, search, roleFilter, sortBy]);
+  }, [topics, delegations, search, roleFilter, sortBy]);
 
   const handleExportCsv = () => {
     downloadCsv(
       "votechain-leaderboard.csv",
-      ["Rank", "Address", "Proposals", "Votes Received", "Comments", "Score"],
+      [
+        "Rank",
+        "Address",
+        "Delegators",
+        "Proposals",
+        "Votes Received",
+        "Comments",
+        "Score",
+      ],
       entries.map((entry, idx) => [
         idx + 1,
         entry.address,
+        entry.delegationsReceived,
         entry.proposalsCreated,
         entry.votesReceived,
         entry.commentsPosted,
@@ -121,10 +150,16 @@ export default function LeaderboardClient({
             Governance <span className="text-gradient">Leaderboard</span>
           </h1>
           <p className="text-sm text-muted-foreground">
-            Top contributors ranked by proposals created, votes received, and
-            discussion activity
+            Top delegates ranked by delegated addresses, proposals, votes
+            received, and discussion activity
           </p>
         </div>
+
+        <DelegateVoting
+          initialDelegations={(initialDelegations ?? []).filter(
+            (d) => !d.topicId,
+          )}
+        />
 
         <Card className="glass">
           <CardContent className="flex flex-col gap-3 p-4 md:flex-row md:items-center">
@@ -137,7 +172,7 @@ export default function LeaderboardClient({
                 placeholder="Search by address..."
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                aria-label="Search contributors by address"
+                aria-label="Search delegates by address"
               />
             </InputGroup>
 
@@ -202,12 +237,11 @@ export default function LeaderboardClient({
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <Trophy className="size-5 text-primary" />
-              All Contributors
+              All Delegates
             </CardTitle>
             <CardDescription>
-              Rankings are derived from live proposal, vote, and comment data.
-              Delegation rankings will appear once on-chain delegation is
-              enabled.
+              Live rankings calculated from delegations, proposals, votes
+              received, and comments.
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -223,10 +257,10 @@ export default function LeaderboardClient({
                   <EmptyMedia variant="icon">
                     <Trophy />
                   </EmptyMedia>
-                  <EmptyTitle>No contributors yet</EmptyTitle>
+                  <EmptyTitle>No delegates match this view</EmptyTitle>
                   <EmptyDescription>
-                    Create a proposal or post a comment to appear on the
-                    leaderboard.
+                    Delegate voting power above or create a proposal to appear
+                    on the leaderboard.
                   </EmptyDescription>
                 </EmptyHeader>
               </Empty>
@@ -236,6 +270,7 @@ export default function LeaderboardClient({
                   <TableRow>
                     <TableHead className="w-16">Rank</TableHead>
                     <TableHead>Address</TableHead>
+                    <TableHead className="text-right">Delegators</TableHead>
                     <TableHead className="text-right">Proposals</TableHead>
                     <TableHead className="text-right">Votes Received</TableHead>
                     <TableHead className="text-right">Comments</TableHead>
@@ -255,6 +290,9 @@ export default function LeaderboardClient({
                       </TableCell>
                       <TableCell className="font-mono text-sm">
                         {truncateAddress(entry.address, 8, 6)}
+                      </TableCell>
+                      <TableCell className="text-right font-mono tabular-nums">
+                        {entry.delegationsReceived}
                       </TableCell>
                       <TableCell className="text-right font-mono tabular-nums">
                         {entry.proposalsCreated}

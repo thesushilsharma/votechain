@@ -4,11 +4,19 @@ import ActivityClient from "@/components/ActivityClient";
 import { Skeleton } from "@/components/ui/skeleton";
 import Providers from "@/context/coinbase-provider";
 import { QueryProvider } from "@/context/query-provider";
-import { loadInitialTopics } from "@/lib/topics-server";
+import { loadInitialDelegations, loadInitialTopics } from "@/lib/topics-server";
 
 async function ActivityContent() {
-  const initialTopics = await loadInitialTopics();
-  return <ActivityClient initialTopics={initialTopics} />;
+  const [initialTopics, initialDelegations] = await Promise.all([
+    loadInitialTopics(),
+    loadInitialDelegations(),
+  ]);
+  return (
+    <ActivityClient
+      initialTopics={initialTopics}
+      initialDelegations={initialDelegations}
+    />
+  );
 }
 
 export default function ActivityPage() {

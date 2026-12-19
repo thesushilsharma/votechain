@@ -1,4 +1,4 @@
-import type { Topic } from "@/types/topic";
+import type { Delegation, Topic } from "@/types/topic";
 
 const utcDateFormatter = new Intl.DateTimeFormat("en-US", {
   month: "short",
@@ -80,10 +80,14 @@ export interface LeaderboardEntry {
   votesReceived: number;
   upvotesReceived: number;
   downvotesReceived: number;
+  delegationsReceived: number;
   score: number;
 }
 
-export function buildLeaderboard(topics: Topic[]): LeaderboardEntry[] {
+export function buildLeaderboard(
+  topics: Topic[],
+  delegations: Delegation[] = [],
+): LeaderboardEntry[] {
   const byAddress = new Map<string, LeaderboardEntry>();
 
   const ensure = (address: string) => {
@@ -97,6 +101,7 @@ export function buildLeaderboard(topics: Topic[]): LeaderboardEntry[] {
         votesReceived: 0,
         upvotesReceived: 0,
         downvotesReceived: 0,
+        delegationsReceived: 0,
         score: 0,
       };
       byAddress.set(key, entry);
@@ -121,16 +126,24 @@ export function buildLeaderboard(topics: Topic[]): LeaderboardEntry[] {
     }
   }
 
+  for (const delegation of delegations) {
+    if (delegation.delegatee) {
+      const entry = ensure(delegation.delegatee);
+      entry.delegationsReceived += 1;
+    }
+  }
+
   return Array.from(byAddress.values()).map((entry) => ({
     ...entry,
     score:
       entry.proposalsCreated * 10 +
       entry.votesReceived * 2 +
-      entry.commentsPosted * 3,
+      entry.commentsPosted * 3 +
+      entry.delegationsReceived * 5,
   }));
 }
 
-export type ActivityType = "proposal" | "comment" | "vote";
+export type ActivityType = "proposal" | "comment" | "vote" | "delegation";
 
 export interface ActivityItem {
   id: string;
@@ -139,12 +152,16 @@ export interface ActivityItem {
   title: string;
   description: string;
   timestamp: string;
-  topicId: string;
+  topicId?: string;
   meta?: string;
 }
 
-export function buildActivityFeed(topics: Topic[]): ActivityItem[] {
+export function buildActivityFeed(
+  topics: Topic[],
+  delegations: Delegation[] = [],
+): ActivityItem[] {
   const items: ActivityItem[] = [];
+  const topicTitles = new Map(topics.map((t) => [t.id, t.title]));
 
   for (const topic of topics) {
     const createdAt =
@@ -199,6 +216,29 @@ export function buildActivityFeed(topics: Topic[]): ActivityItem[] {
         topicId: topic.id,
       });
     }
+  }
+
+  for (const delegation of delegations) {
+    const ts =
+      delegation.updatedAt instanceof Date
+        ? delegation.updatedAt.toISOString()
+        : String(delegation.updatedAt);
+    const topicTitle = delegation.topicId
+      ? topicTitles.get(delegation.topicId)
+      : undefined;
+
+    items.push({
+      id: `delegation-${delegation.id}`,
+      type: "delegation",
+      actor: delegation.delegator,
+      title: topicTitle
+        ? `Delegated vote on "${topicTitle}"`
+        : "Global vote delegation",
+      description: `Delegated voting power to ${truncateAddress(delegation.delegatee, 8, 6)}.`,
+      timestamp: ts,
+      topicId: delegation.topicId,
+      meta: delegation.topicId ? "proposal" : "global",
+    });
   }
 
   return items.sort(

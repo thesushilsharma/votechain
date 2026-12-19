@@ -37,7 +37,7 @@ export async function sendCreateProposalViaCdpSmartAccount(args: {
   const data = encodeFunctionData({
     abi: VOTECHAIN_GOVERNANCE_ABI,
     functionName: "createProposal",
-    args: [toUint64(args.startTime), toUint64(args.endTime), BigInt(args.choicesCount)],
+    args: [toUint64(args.startTime), toUint64(args.endTime), args.choicesCount],
   });
 
   return args.sendUserOperation({
@@ -118,7 +118,7 @@ export async function sendVoteViaCdpSmartAccount(args: {
     functionName: "vote",
     args: [
       BigInt(args.proposalId),
-      BigInt(args.choiceIndex),
+      args.choiceIndex,
       args.rawWeight,
       modeToUint(args.mode),
     ],
@@ -155,7 +155,7 @@ export async function sendVoteForViaCdpSmartAccount(args: {
     args: [
       BigInt(args.proposalId),
       args.delegator,
-      BigInt(args.choiceIndex),
+      args.choiceIndex,
       args.rawWeight,
       modeToUint(args.mode),
     ],

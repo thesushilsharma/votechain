@@ -80,3 +80,73 @@
    }
    return { ok: true as const, data: { allow: allow as string[] } }
  }
+
+export function validateDelegation(body: unknown) {
+  const payload = body as Record<string, unknown> | null;
+  const delegator = payload?.delegator;
+  const delegatee = payload?.delegatee;
+  const topicId = payload?.topicId;
+
+  const errors: string[] = [];
+  if (!isNonEmptyString(delegator)) errors.push("delegator");
+  if (!isNonEmptyString(delegatee)) errors.push("delegatee");
+  if (topicId != null && !isNonEmptyString(topicId)) errors.push("topicId");
+
+  if (
+    isNonEmptyString(delegator) &&
+    isNonEmptyString(delegatee) &&
+    delegator.trim().toLowerCase() === delegatee.trim().toLowerCase()
+  ) {
+    return {
+      ok: false as const,
+      message: "You cannot delegate voting power to yourself",
+      details: { fields: ["delegatee"] },
+    };
+  }
+
+  if (errors.length > 0) {
+    return {
+      ok: false as const,
+      message: "Invalid delegation request",
+      details: { fields: errors },
+    };
+  }
+
+  return {
+    ok: true as const,
+    data: {
+      delegator: (delegator as string).trim(),
+      delegatee: (delegatee as string).trim(),
+      topicId: isNonEmptyString(topicId) ? topicId.trim() : undefined,
+    },
+  };
+}
+
+export function validateRevokeDelegation(body: unknown) {
+  const payload = body as Record<string, unknown> | null;
+  const delegator = payload?.delegator;
+  const topicId = payload?.topicId;
+
+  if (!isNonEmptyString(delegator)) {
+    return {
+      ok: false as const,
+      message: "Invalid revocation request",
+      details: { fields: ["delegator"] },
+    };
+  }
+  if (topicId != null && !isNonEmptyString(topicId)) {
+    return {
+      ok: false as const,
+      message: "Invalid topicId",
+      details: { fields: ["topicId"] },
+    };
+  }
+
+  return {
+    ok: true as const,
+    data: {
+      delegator: delegator.trim(),
+      topicId: isNonEmptyString(topicId) ? topicId.trim() : undefined,
+    },
+  };
+}
