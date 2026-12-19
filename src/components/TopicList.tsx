@@ -1,11 +1,16 @@
 "use client";
 
+import { Vote } from "lucide-react";
+
+import { ProposalCardSkeleton } from "@/components/ProposalCardSkeleton";
 import { TopicCard } from "@/components/TopicCard";
-import { Topic } from "@/types/topic";
-import { useTopicsQuery } from "@/hooks/useTopicsQuery";
+import type { Topic } from "@/types/topic";
 
 interface TopicListProps {
-  initialData?: Topic[];
+  topics?: Topic[];
+  isLoading?: boolean;
+  error?: unknown;
+  emptyMessage?: string;
   onVote: (topicId: string, type: "up" | "down") => void;
   onComment: (topicId: string) => void;
   onSnapshot: (topicId: string) => void;
@@ -17,7 +22,10 @@ interface TopicListProps {
 }
 
 export default function TopicList({
-  initialData,
+  topics,
+  isLoading,
+  error,
+  emptyMessage,
   onVote,
   onComment,
   onSnapshot,
@@ -27,46 +35,46 @@ export default function TopicList({
   detailsOpen,
   onToggleDetails,
 }: TopicListProps) {
-  const { data, isLoading, error } = useTopicsQuery(initialData);
-
   if (isLoading) {
     return (
-      <div className="space-y-4">
-        {[...Array(3)].map((_, i) => (
-          <div key={i} className="animate-pulse">
-            <div className="h-32 bg-muted rounded-lg"></div>
-          </div>
-        ))}
+      <div className="grid gap-4 md:grid-cols-2">
+        <ProposalCardSkeleton />
+        <ProposalCardSkeleton />
+        <ProposalCardSkeleton />
+        <ProposalCardSkeleton />
       </div>
     );
   }
 
   if (error) {
     return (
-      <div className="text-center py-8">
-        <p className="text-red-500">Failed to load topics</p>
-        <p className="text-sm text-muted-foreground mt-1">
-          Please try again later
+      <div className="glass rounded-xl p-10 text-center">
+        <p className="font-medium text-destructive">Failed to load proposals</p>
+        <p className="mt-1 text-sm text-muted-foreground">
+          Please try again in a moment.
         </p>
       </div>
     );
   }
 
-  if (!data || data.length === 0) {
+  if (!topics || topics.length === 0) {
     return (
-      <div className="text-center py-12">
-        <div className="text-6xl mb-4">🗳️</div>
-        <h3 className="text-lg font-semibold mb-2">No topics yet</h3>
-        <p className="text-muted-foreground">
-          Be the first to create a topic for the community!
+      <div className="glass rounded-xl p-12 text-center">
+        <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-primary/10">
+          <Vote className="h-6 w-6 text-primary" />
+        </div>
+        <h3 className="text-lg font-semibold">No proposals found</h3>
+        <p className="mt-1 text-sm text-muted-foreground">
+          {emptyMessage ??
+            "Be the first to submit a proposal for the community!"}
         </p>
       </div>
     );
   }
 
   return (
-    <div className="space-y-4">
-      {data.map((topic) => (
+    <div className="grid gap-4 md:grid-cols-2">
+      {topics.map((topic) => (
         <TopicCard
           key={topic.id}
           topic={topic}

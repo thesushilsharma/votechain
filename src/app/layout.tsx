@@ -1,47 +1,46 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { JetBrains_Mono, Space_Grotesk } from "next/font/google";
+import Script from "next/script";
+
+import Footer from "@/components/Footer";
+import Navbar from "@/components/Navbar";
 import "./globals.css";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
+const spaceGrotesk = Space_Grotesk({
+  variable: "--font-space-grotesk",
   subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
 });
 
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
+const jetbrainsMono = JetBrains_Mono({
+  variable: "--font-jetbrains-mono",
   subsets: ["latin"],
+  weight: ["400", "500", "600"],
 });
 
 export const metadata: Metadata = {
-  title: "🗳️ VoteChain - Transparent Decentralized Voting",
+  title: "VoteChain — Transparent Decentralized Voting",
   description:
-    "VoteChain is a decentralized application built on blockchain technology for transparent community voting, upvoting/downvoting ideas, and scheduling voting periods.",
+    "VoteChain is a decentralized application for transparent community voting, proposals, scheduling, and on-chain governance discussions.",
 };
+
+const themeInitScript = `try{var s=localStorage.getItem("color-scheme");var m=document.querySelector('meta[name="color-scheme"]');if(m){m.content=s==="dark"||s==="light"?s:"light dark";}var d=document.documentElement;d.classList.remove("light","dark");if(s==="dark"){d.classList.add("dark");}else if(s==="light"){d.classList.add("light");}else if(window.matchMedia("(prefers-color-scheme: dark)").matches){d.classList.add("dark");}}catch(e){}`;
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html
-      lang="en">
+    <html lang="en" suppressHydrationWarning>
+      <head>
+        <meta name="color-scheme" content="light dark" />
+      </head>
       <body
-        className={`${geistSans.variable} ${geistMono.variable} antialiased`}
+        className={`${spaceGrotesk.variable} ${jetbrainsMono.variable} antialiased min-h-screen flex flex-col bg-background text-foreground`}
       >
-        <div className="min-h-screen bg-background">
-          <header className="border-b">
-            <div className="container mx-auto px-4 py-4 flex justify-between items-center">
-              <div className="flex items-center gap-4">
-                <div className="flex items-center gap-2">
-                  <span className="text-2xl">🗳️</span>
-                  <h1 className="text-xl font-bold">VoteChain</h1>
-                </div>
-                <nav className="flex gap-4">
-                  <a href="/" className="text-sm hover:text-primary">Home</a>
-                  <a href="/wallet-demo" className="text-sm hover:text-primary">Wallet Demo</a>
-                </nav>
-              </div>
-            </div>
-          </header>
-          <main>{children}</main>
-        </div>
+        <Script id="theme-init" strategy="beforeInteractive">
+          {themeInitScript}
+        </Script>
+        <Navbar />
+        <main className="flex-1 pt-16">{children}</main>
+        <Footer />
       </body>
     </html>
   );
